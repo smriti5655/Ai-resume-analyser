@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResumeIQ - AI Resume Analyzer</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #667eea;
+            background: #f8fafc;
+        }
+        
+        .score-circle {
+            background: conic-gradient(#667eea var(--score-percent), #e2e8f0 0);
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-file-alt text-3xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold">ResumeIQ</h1>
+                        <p class="text-sm opacity-90">AI-Powered Resume Analyzer</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-2 text-sm">
+                    <i class="fas fa-robot"></i>
+                    <span>Powered by AI</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Upload Section -->
+        <div id="uploadSection" class="bg-white rounded-2xl card-shadow p-8 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fas fa-upload text-purple-600 mr-3"></i>
+                Upload Your Resume
+            </h2>
+            
+            <!-- Upload Zone -->
+            <div id="uploadZone" class="upload-zone rounded-xl p-12 text-center cursor-pointer mb-6">
+                <input type="file" id="fileInput" accept=".pdf" class="hidden">
+                <div id="uploadContent">
+                    <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600 text-lg mb-2">Drag & drop your resume here</p>
+                    <p class="text-gray-400 text-sm">or click to browse (PDF only)</p>
+                </div>
+                <div id="filePreview" class="hidden">
+                    <i class="fas fa-file-pdf text-5xl text-red-500 mb-4"></i>
+                    <p id="fileName" class="text-gray-700 font-medium"></p>
+                    <button id="removeFile" class="mt-3 text-red-500 hover:text-red-700 text-sm">
+                        <i class="fas fa-times mr-1"></i>Remove
+                    </button>
+                </div>
+            </div>
+
+            <!-- Role Selection -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    <i class="fas fa-briefcase text-purple-600 mr-2"></i>
+                    Job Role (Optional)
+                </label>
+                <select id="jobRole" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                    <option value="">-- Select a role or leave blank for general evaluation --</option>
+                    <option value="Backend Developer">Backend Developer</option>
+                    <option value="Frontend Developer">Frontend Developer</option>
+                    <option value="HR / Human Resources">HR / Human Resources</option>
+                    <option value="Other">Other (specify below)</option>
+                </select>
+            </div>
+
+            <!-- Custom Role Input -->
+            <div id="customRoleContainer" class="mb-6 hidden">
+                <label class="block text-gray-700 font-medium mb-2">
+                    <i class="fas fa-edit text-purple-600 mr-2"></i>
+                    Specify Your Role
+                </label>
+                <input type="text" id="customRole" placeholder="e.g., Data Scientist, Product Manager, etc."
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+            </div>
+
+            <!-- Email Input -->
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">
+                    <i class="fas fa-envelope text-purple-600 mr-2"></i>
+                    Your Email Address (Optional)
+                </label>
+                <input type="email" id="userEmail" placeholder="your.email@example.com"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                <p class="text-gray-500 text-sm mt-1">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Optional — used only if Gmail is configured on the server
+                </p>
+            </div>
+
+            <!-- Analyze Button -->
+            <button id="analyzeBtn" class="w-full gradient-bg text-white py-4 rounded-lg font-semibold text-lg hover:opacity-90 transition transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                <i class="fas fa-magic mr-2"></i>
+                Analyze My Resume
+            </button>
+        </div>
+
+        <!-- Loading Section -->
+        <div id="loadingSection" class="hidden bg-white rounded-2xl card-shadow p-8 mb-8 text-center">
+            <div class="loading-spinner mx-auto mb-6"></div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-2" id="loadingTitle">Analyzing your resume...</h3>
+            <p class="text-gray-600" id="loadingMessage">Please wait while our AI reviews your resume</p>
+            <div class="mt-6 flex justify-center space-x-2">
+                <div class="w-3 h-3 bg-purple-500 rounded-full pulse-animation"></div>
+                <div class="w-3 h-3 bg-purple-500 rounded-full pulse-animation" style="animation-delay: 0.2s;"></div>
+                <div class="w-3 h-3 bg-purple-500 rounded-full pulse-animation" style="animation-delay: 0.4s;"></div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden bg-white rounded-2xl card-shadow p-8 mb-8 fade-in">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fas fa-chart-line text-purple-600 mr-3"></i>
+                Analysis Results
+            </h2>
+
+            <!-- Score Display -->
+            <div class="flex justify-center mb-8">
+                <div class="relative">
+                    <div class="score-circle w-48 h-48 rounded-full flex items-center justify-center" style="--score-percent: 0%;">
+                        <div class="bg-white w-40 h-40 rounded-full flex items-center justify-center">
+                            <div class="text-center">
+                                <span id="scoreValue" class="text-5xl font-bold text-purple-600">0</span>
+                                <span class="text-2xl text-gray-500">/100</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Message -->
+            <div id="emailSuccess" class="hidden bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                    <p id="statusMessage" class="text-green-700 font-medium"></p>
+                </div>
+            </div>
+
+            <!-- Score Breakdown -->
+            <div id="scoreBreakdown" class="hidden grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-purple-50 rounded-lg p-4 text-center">
+                    <p class="text-xs uppercase text-purple-600 font-semibold">Content</p>
+                    <p id="scoreContent" class="text-2xl font-bold text-gray-800">-</p>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4 text-center">
+                    <p class="text-xs uppercase text-blue-600 font-semibold">Role Fit</p>
+                    <p id="scoreRoleFit" class="text-2xl font-bold text-gray-800">-</p>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4 text-center">
+                    <p class="text-xs uppercase text-green-600 font-semibold">ATS</p>
+                    <p id="scoreAts" class="text-2xl font-bold text-gray-800">-</p>
+                </div>
+                <div class="bg-amber-50 rounded-lg p-4 text-center">
+                    <p class="text-xs uppercase text-amber-600 font-semibold">Structure</p>
+                    <p id="scoreStructure" class="text-2xl font-bold text-gray-800">-</p>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div id="summaryBlock" class="hidden bg-indigo-50 border border-indigo-100 rounded-lg p-5 mb-6">
+                <h3 class="font-semibold text-indigo-900 mb-2">Summary</h3>
+                <p id="summaryText" class="text-indigo-800 leading-relaxed"></p>
+            </div>
+
+            <!-- Structured Sections -->
+            <div id="structuredSections" class="hidden grid md:grid-cols-2 gap-4 mb-6"></div>
+
+            <!-- Analysis Content -->
+            <div class="bg-gray-50 rounded-lg p-6">
+                <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-clipboard-list text-purple-600 mr-2"></i>
+                    Full Report
+                </h3>
+                <div id="analysisContent" class="text-gray-700 whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 flex flex-col sm:flex-row gap-4">
+                <button id="analyzeAgain" class="flex-1 gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition">
+                    <i class="fas fa-redo mr-2"></i>
+                    Analyze Another Resume
+                </button>
+                <button id="downloadReport" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-200 transition">
+                    <i class="fas fa-download mr-2"></i>
+                    Download Report
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-6 mt-8">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-400 text-sm">
+                <i class="fas fa-heart text-red-500 mr-1"></i>
+                Built with ResumeIQ - Helping job seekers succeed
+            </p>
+            <p class="text-gray-500 text-xs mt-2">
+                Your resume data is processed securely and never stored
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // DOM Elements
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadContent = document.getElementById('uploadContent');
+        const filePreview = document.getElementById('filePreview');
+        const fileName = document.getElementById('fileName');
+        const removeFile = document.getElementById('removeFile');
+        const jobRole = document.getElementById('jobRole');
+        const customRoleContainer = document.getElementById('customRoleContainer');
+        const customRole = document.getElementById('customRole');
+        const userEmail = document.getElementById('userEmail');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const uploadSection = document.getElementById('uploadSection');
+        const loadingSection = document.getElementById('loadingSection');
+        const loadingTitle = document.getElementById('loadingTitle');
+        const loadingMessage = document.getElementById('loadingMessage');
+        const resultsSection = document.getElementById('resultsSection');
+        const scoreValue = document.getElementById('scoreValue');
+        const scoreCircle = document.querySelector('.score-circle');
+        const analysisContent = document.getElementById('analysisContent');
+        const emailSuccess = document.getElementById('emailSuccess');
+        const analyzeAgain = document.getElementById('analyzeAgain');
+        const downloadReport = document.getElementById('downloadReport');
+        const scoreBreakdown = document.getElementById('scoreBreakdown');
+        const summaryBlock = document.getElementById('summaryBlock');
+        const summaryText = document.getElementById('summaryText');
+        const structuredSections = document.getElementById('structuredSections');
+
+        let selectedFile = null;
+        let lastResult = null;
+
+        // File Upload Handling
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.name.toLowerCase().endsWith('.pdf')) {
+                alert('Please upload your resume in PDF format only.');
+                fileInput.value = '';
+                return;
+            }
+
+            // Client-side filename hint only. The server also validates
+            // the PDF content to reject non-resume PDFs.
+            const resumeNameHint = /(resume|cv|curriculum)/i.test(file.name);
+            if (!resumeNameHint) {
+                const proceed = confirm(
+                    'This filename does not look like a resume. Please make sure you are uploading your resume/CV PDF.'
+                );
+                if (!proceed) {
+                    fileInput.value = '';
+                    return;
+                }
+            }
+            selectedFile = file;
+            fileName.textContent = file.name;
+            uploadContent.classList.add('hidden');
+            filePreview.classList.remove('hidden');
+        }
+
+        removeFile.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedFile = null;
+            fileInput.value = '';
+            uploadContent.classList.remove('hidden');
+            filePreview.classList.add('hidden');
+        });
+
+        // Role Selection
+        jobRole.addEventListener('change', () => {
+            if (jobRole.value === 'Other') {
+                customRoleContainer.classList.remove('hidden');
+            } else {
+                customRoleContainer.classList.add('hidden');
+            }
+        });
+
+        // Analyze Button
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                alert('Please upload your resume first.');
+                return;
+            }
+
+            uploadSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            
+            const selectedRole = jobRole.value;
+            const role = selectedRole === 'Other' ? customRole.value.trim() : selectedRole;
+            loadingTitle.textContent = role ? `Scoring your resume for ${role}...` : 'Analyzing your resume...';
+            loadingMessage.textContent = 'Reviewing your resume against best practices...';
+
+            const formData = new FormData();
+            formData.append('resume', selectedFile);
+            formData.append('job_role', selectedRole === 'Other' ? 'Other' : role);
+            formData.append('custom_role', selectedRole === 'Other' ? customRole.value.trim() : '');
+            formData.append('email', userEmail.value.trim());
+
+            try {
+                const response = await fetch('/api/v1/resume/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    lastResult = result;
+                    displayResults(result);
+                } else {
+                    alert('Error: ' + (result.error || 'Analysis failed'));
+                    resetForm();
+                }
+            } catch (error) {
+                alert('Error analyzing resume: ' + error.message);
+                resetForm();
+            }
+        });
+
+        function renderListSection(title, items, iconClass, colorClass) {
+            if (!items || !items.length) return '';
+            return `
+                <div class="bg-white border border-gray-200 rounded-lg p-4">
+                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="${iconClass} ${colorClass} mr-2"></i>${title}
+                    </h4>
+                    <ul class="space-y-2 text-gray-700 text-sm">
+                        ${items.map(item => `<li class="flex gap-2"><span class="text-gray-400">•</span><span>${item}</span></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function displayResults(result) {
+            loadingSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+
+            const targetScore = result.score;
+            let currentScore = 0;
+            const increment = targetScore / 50;
+            
+            const scoreInterval = setInterval(() => {
+                currentScore += increment;
+                if (currentScore >= targetScore) {
+                    currentScore = targetScore;
+                    clearInterval(scoreInterval);
+                }
+                scoreValue.textContent = Math.round(currentScore);
+                scoreCircle.style.setProperty('--score-percent', `${currentScore}%`);
+            }, 30);
+
+            if (result.breakdown) {
+                scoreBreakdown.classList.remove('hidden');
+                document.getElementById('scoreContent').textContent = result.breakdown.content_quality ?? '-';
+                document.getElementById('scoreRoleFit').textContent = result.breakdown.role_fit ?? '-';
+                document.getElementById('scoreAts').textContent = result.breakdown.ats_compatibility ?? '-';
+                document.getElementById('scoreStructure').textContent = result.breakdown.structure ?? '-';
+            } else {
+                scoreBreakdown.classList.add('hidden');
+            }
+
+            if (result.summary) {
+                summaryBlock.classList.remove('hidden');
+                summaryText.textContent = result.summary;
+            } else {
+                summaryBlock.classList.add('hidden');
+            }
+
+            structuredSections.innerHTML = [
+                renderListSection('Strengths', result.strengths, 'fas fa-check-circle', 'text-green-500'),
+                renderListSection('Areas to Improve', result.weaknesses, 'fas fa-exclamation-circle', 'text-amber-500'),
+                renderListSection('Missing Skills', result.missing_skills, 'fas fa-tools', 'text-blue-500'),
+                renderListSection('Suggestions', result.suggestions, 'fas fa-lightbulb', 'text-purple-500'),
+                renderListSection('ATS Feedback', result.ats_feedback, 'fas fa-robot', 'text-indigo-500'),
+            ].filter(Boolean).join('');
+
+            if (structuredSections.innerHTML.trim()) {
+                structuredSections.classList.remove('hidden');
+            } else {
+                structuredSections.classList.add('hidden');
+            }
+
+            analysisContent.textContent = result.analysis || result.recommendation || 'No analysis returned.';
+
+            const statusMessage = document.getElementById('statusMessage');
+            if (result.message) {
+                statusMessage.textContent = result.message;
+                emailSuccess.classList.remove('hidden');
+                emailSuccess.className = result.email_sent
+                    ? 'bg-green-50 border border-green-200 rounded-lg p-4 mb-6'
+                    : 'bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6';
+                statusMessage.className = result.email_sent
+                    ? 'text-green-700 font-medium'
+                    : 'text-blue-700 font-medium';
+            } else {
+                emailSuccess.classList.add('hidden');
+            }
+        }
+
+        function resetForm() {
+            loadingSection.classList.add('hidden');
+            uploadSection.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            scoreBreakdown.classList.add('hidden');
+            summaryBlock.classList.add('hidden');
+            structuredSections.classList.add('hidden');
+            structuredSections.innerHTML = '';
+            selectedFile = null;
+            lastResult = null;
+            fileInput.value = '';
+            uploadContent.classList.remove('hidden');
+            filePreview.classList.add('hidden');
+        }
+
+        analyzeAgain.addEventListener('click', resetForm);
+
+        downloadReport.addEventListener('click', () => {
+            const role = jobRole.value === 'Other' ? customRole.value : jobRole.value || 'General Evaluation';
+            const reportContent = lastResult?.analysis || `
+RESUME ANALYSIS REPORT
+======================
+
+Score: ${scoreValue.textContent}/100
+Role: ${role}
+
+${analysisContent.textContent}
+
+Generated by ResumeIQ - AI-Powered Resume Analyzer
+            `;
+            
+            const blob = new Blob([reportContent.trim()], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'resume_analysis_report.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
